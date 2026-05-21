@@ -240,13 +240,14 @@
   </div>
 
   <script>
+    // 🚀 URL ของระบบตึก 7/2 ตรงเป๊ะ
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzFkBLqVcBfBOojyyVohZOcguXHaSd_lztVETviX1JJgw8yzDV3QkyOeVJFKsp6ZBgcTQ/exec';
     
     // อุปกรณ์ตึก 7/2 
     const equipmentDataFloor1 = [
       'Syringe Disposable ขนาดต่างๆ อย่างละ 3', 
       'เข็มฉีดยา เบอร์18-24 อย่างละ 3'
-    ]; // มี 2 ชิ้น
+    ]; 
     const equipmentDataFloor2 = [
       'IV Catheter No. 24, 22, 20, 18 อย่างละ 3', 
       '0.9 % NSS (1,000 ml 1 ขวด)', 
@@ -258,7 +259,7 @@
       'กรรไกร 1',
       'ชามรูปไต, ไฟฉาย, แว่นตา อย่างละ 1',
       'ถุงมือ, Mask อย่างละ 5 อัน'
-    ]; // มี 10 ชิ้น
+    ]; 
     const equipmentDataFloor3 = [
       'ET-Tube No.7, 7.5, 8,อย่างละ 2', 
       'Laryngoscope + Blade (พร้อมถ่าน) 1 ชุด', 
@@ -270,39 +271,46 @@
       'O2 Mask c bag,O2 canular อย่างละ 1', 
       'สายต่อออกซิเจน 1 เส้น', 
       'พลาสเตอร์เหนียวติด Tube'
-    ]; // มี 10 ชิ้น
+    ]; 
     const equipmentDataFloor4 = [
       'กระดานและปากกา 1', 
       'CPR reccord', 
       'Stethoscope 1'
-    ]; // มี 3 ชิ้น
+    ];
 
     let canvasPad = null; let ctxPad = null; let isDrawing = false;
     let allMedicines = []; let inspectorNames = []; let allInspections = []; let isEditingRecord = false;
 
+    // 🚀 เปลี่ยนมาใช้ URLSearchParams แทน FormData เพื่อกัน Block CORS จาก GitHub
     async function apiCall(action, data = null) {
       if (typeof google !== 'undefined' && google.script && google.script.run) {
         return new Promise((resolve, reject) => {
           google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[action](data);
         });
       } else {
-        const fd = new FormData();
-        fd.append('action', action);
-        if (data !== null) fd.append('data', JSON.stringify(data));
+        const params = new URLSearchParams();
+        params.append('action', action);
+        if (data !== null) params.append('data', JSON.stringify(data));
+        
         try {
-          const response = await fetch(WEB_APP_URL, { method: 'POST', body: fd });
+          const response = await fetch(WEB_APP_URL, { 
+            method: 'POST', 
+            body: params,
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+          });
           const result = await response.json();
           if (result.success === false) {
             throw new Error(result.error);
           }
           return result.data !== undefined ? result.data : result;
         } catch (error) {
-          console.error("API Error:", error); throw error;
+          console.error("API Error:", error); 
+          throw error;
         }
       }
     }
 
-    // 🚀 แก้วันที่ปัจจุบันเป็นเวลา Local (ไทย)
+    // แก้ไขวันที่ท้องถิ่น
     window.onload = async () => {
       const today = new Date();
       const yyyy = today.getFullYear();
@@ -392,7 +400,6 @@
         if (!med.expiry_date) return;
         let expD = new Date(med.expiry_date);
         
-        // Manual Date Split to avoid timezone shift
         const parts = med.expiry_date.split(/[-/]/);
         if(parts.length === 3) {
            expD = new Date(`${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}T00:00:00`);
